@@ -1,0 +1,95 @@
+{
+  "expo": {
+    "name": "Zasya",
+    "slug": "zasya",
+    "scheme": "zasya",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "mn.zasya.app",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        },
+        "NSCameraUsageDescription": "Zasya uses the camera to photograph a problem you report, or to show that it has been fixed.",
+        "NSLocationWhenInUseUsageDescription": "Zasya uses your location to show where you are on the map and to record where your report photo or fix photo was taken, so the district can find the problem.",
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": [
+          "en",
+          "mn"
+        ]
+      }
+    },
+    "android": {
+      "package": "mn.zasya.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+        "backgroundColor": "#1c2127"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "mn": "./locales/mn.json"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Zasya uses the camera to photograph a problem you report, or to show that it has been fixed.",
+          "photosPermission": "Zasya doesn't read your photo library. Reports and fix photos use only photos taken with the camera inside the app.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Zasya uses your location to show where you are on the map and to record where your report photo or fix photo was taken, so the district can find the problem.",
+          "locationAlwaysAndWhenInUsePermission": "Zasya uses your location only while the app is open: to show where you are on the map and to record where your report photo or fix photo was taken. It never tracks you in the background.",
+          "locationAlwaysPermission": "Zasya uses your location only while the app is open: to show where you are on the map and to record where your report photo or fix photo was taken. It never tracks you in the background.",
+          "motionUsagePermission": "Zasya doesn't use motion or fitness data."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 72,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#12161b"
+          }
+        }
+      ],
+      "expo-image",
+      "expo-web-browser"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3f57bb36-1c8b-4e50-9bae-c540fb5702de"
+      }
+    },
+    "owner": "za_co"
+  }
+}

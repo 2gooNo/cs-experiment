@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+.expo/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets (example templates are kept)
+.env
+*.env
+.env.*
+!*.example
+*.pem
+*.key
+*.p8
+*.p12
+*.mobileprovision
+
+# Local data
+Zasya-website-app-main/server/data/
+
+# OS and Office temp files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

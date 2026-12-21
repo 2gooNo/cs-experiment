@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="mn" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Засъя · Zasya</title>
+  <meta name="description" content="Public map of hazards and problems reported by citizens across Mongolia.">
+  <!-- Saved theme before first paint. A file, not inline: the Content-Security-Policy allows no inline scripts. -->
+  <script src="theme-init.js"></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- Everything comes from this server: no font or script CDN sees the visitors. Onest, the one
+       font family, covers Mongolian Cyrillic (Ө, Ү). Leaflet is vendored byte-for-byte from
+       its release (integrity= pins each file's hash). -->
+  <link rel="stylesheet" href="fonts.css">
+  <!-- The font files every view of this page needs (Cyrillic text, Mongolian Ө and Ү, which are in
+       the cyrillic-ext subset; digits and punctuation): fetched at once, not only after the
+       stylesheets have been read and the text laid out. -->
+  <link rel="preload" href="fonts/onest-v11-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/onest-v11-cyrillic-ext.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/onest-v11-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb">
+  <link rel="stylesheet" href="vendor/markercluster-1.5.3/MarkerCluster.min.css" integrity="sha384-uIZNAcoEHVWMk8LrCSX95DJk6FQzH6zG00LQC9BykRY1UKKpkDzDhbDLYQ1Ho3mI">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="map-page">
+  <header class="masthead">
+    <a class="wordmark" href="#" id="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <strong data-t="app_name">Засъя</strong>
+    </a>
+    <p class="tagline" data-t="tagline"></p>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <nav class="top-actions">
+      <!-- Account: "Sign in" when signed out, the username (opens a small menu) when signed in.
+           Both stay hidden until GET /api/auth/me has answered, so neither flashes up first. -->
+      <div class="acct" id="acct">
+        <button type="button" class="link-btn nav-btn-xs acct-pending" id="signInBtn">
+          <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>
+          <span class="nav-label" data-t="sign_in"></span>
+        </button>
+        <button type="button" class="link-btn nav-btn-xs user-btn" id="userBtn" aria-expanded="false" aria-controls="userMenu" hidden>
+          <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>
+          <span class="nav-label" id="userName"></span>
+          <span class="sr-only" id="userWarn"></span>
+          <svg class="caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+      </div>
+      <button type="button" class="link-btn nav-btn" id="aboutBtn" data-about>
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-1 7h2v6h-2v-6Zm0-4h2v2h-2V7Z"/></svg>
+        <span class="nav-label" data-t="about"></span>
+      </button>
+      <div class="seg" role="group" data-t-aria="language">
+        <button type="button" data-lang="mn">МН</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a8.5 8.5 0 1 0 11.3 11.3Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm-1-5h2v3h-2V2Zm0 17h2v3h-2v-3ZM2 11h3v2H2v-2Zm17 0h3v2h-3v-2ZM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1Zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1ZM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4ZM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4Z"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Phones (styles.css and app.js share one media query): a full-screen map, the search bar and
+       the quick chips floating at the top, the list in a bottom sheet. Desktop: the search and
+       chips head the side column, the list below them, the map on the right. -->
+  <main class="layout" id="layout">
+    <div class="mapbar" id="mapbar">
+      <form class="fsearch" id="searchForm" role="search" data-t-aria="search">
+        <button type="button" class="fsearch-home" id="homeBtn" data-t-aria="home_view" data-t-title="home_view"><span class="mark" aria-hidden="true"></span></button>
+        <svg class="fsearch-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.06l4.24 4.24-1.4 1.4-4.24-4.24A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+        <input type="search" id="q" data-t-ph="search_ph" data-t-aria="search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="icon-btn fsearch-clear" id="qClear" data-t-aria="clear_search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"/></svg></button>
+        <!-- phones: the account menu (language, theme and the legal pages too); signed in, the initial -->
+        <button type="button" class="avatar-btn" id="avatarBtn" aria-expanded="false" aria-controls="userMenu">
+          <span class="avatar" id="avatarFace" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg></span>
+        </button>
+      </form>
+      <!-- Everything here applies at once. "Filters · N" opens the Filters window, the sort chip
+           the sort menu; Open toggles open / all; then the most common types. -->
+      <div class="qchips" id="quickChips" role="group" data-t-aria="quick_filters">
+        <button type="button" class="qchip" id="chipFilters" aria-haspopup="dialog" aria-controls="filtersDlg">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h9.5M17.5 7H21M3 17h3.5M11.5 17H21"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></g></svg>
+          <span id="chipFiltersLabel"></span>
+        </button>
+        <button type="button" class="qchip" id="chipSort" aria-haspopup="menu" aria-expanded="false" aria-controls="sortMenu">
+          <span id="chipSortLabel"></span>
+          <svg class="caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+        <button type="button" class="qchip" id="chipOpen" aria-pressed="true"><span id="chipOpenLabel"></span></button>
+        <span class="qchip-types" id="chipTypes"></span>
+      </div>
+    </div>
+    <aside class="panel" id="panel" data-t-aria="issue_list">
+      <!-- the sheet's grip and header on phones (dragged, or the grip pressed); desktop: the count -->
+      <div class="sheet-head" id="sheetHead">
+        <button type="button" class="sheet-handle" id="sheetHandle" aria-describedby="sheetA11yHint"><span class="sheet-grip" aria-hidden="true"></span></button>
+        <div class="result-bar">
+          <h2 id="count" tabindex="-1"></h2>
+          <!-- reloads the list and its counts (new reports, likes and fixes since the page opened) -->
+          <button type="button" class="icon-btn refresh-btn" id="refreshList" data-t-aria="refresh" data-t-title="refresh">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg>
+          </button>
+          <p class="sheet-line" id="sheetLine" hidden></p>
+          <!-- desktop: officials download often, so the applied filters' CSV stays one click away -->
+          <a class="link-btn result-csv" id="csvLink" download data-t-aria="export_csv" data-t-title="export_csv">CSV</a>
+        </div>
+        <p class="sr-only" id="sheetA11yHint" data-t="sheet_a11y_hint"></p>
+      </div>
+      <!-- scrolls as one on phones, so the legend line goes with the list -->
+      <div class="sheet-body" id="sheetBody">
+        <div class="legend-inline" data-legend></div>
+        <ol class="list" id="list"></ol>
+      </div>
+      <section class="detail" id="detail" hidden aria-live="polite"></section>
+    </aside>
+    <div class="map-wrap">
+      <div id="map" role="region" data-t-aria="map_label"></div>
+      <div class="legend" id="legend" data-legend></div>
+      <div class="map-ctrls">
+        <!-- shown only where the browser allows location (https, or localhost) -->
+        <button type="button" class="map-btn" id="locateBtn" data-t-aria="my_location" data-t-title="my_location" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2h2v4h-2V2Zm0 16h2v4h-2v-4ZM2 11h4v2H2v-2Zm16 0h4v2h-4v-2ZM7 7h10v10H7V7Zm2 2v6h6V9H9Zm2 2h2v2h-2v-2Z"/></svg>
+        </button>
+      </div>
+      <!-- "Report a problem": on a phone, the report window (a photo taken on the spot, with the
+           phone's precise position); anywhere else, the window that says to report from a phone, on
+           this site or in the app. Outlined with a phone, so it never passes for the app's filled
+           camera button. Desktop: the map's bottom right corner, phones: just above the sheet;
+           "my location" above it on both. -->
+      <div class="map-cta">
+        <button type="button" class="map-btn app-btn" id="appBtn" aria-haspopup="dialog" aria-controls="appDlg">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2h9A2.5 2.5 0 0 1 19 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 19.5v-15A2.5 2.5 0 0 1 7.5 2Zm0 2a.5.5 0 0 0-.5.5v15c0 .28.22.5.5.5h9a.5.5 0 0 0 .5-.5v-15a.5.5 0 0 0-.5-.5h-9ZM10 17h4v1.5h-4V17Z"/></svg>
+          <span data-t="get_app"></span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- The account menu: under the name in the masthead (desktop), or under the search bar from the
+       round button (phones), where it also holds the language, the theme and the legal pages. -->
+  <div class="user-menu" id="userMenu" tabindex="-1" hidden>
+    <div class="um-row" id="umSignIn" hidden>
+      <p class="um-lead" data-t="signin_lead"></p>
+      <button type="button" class="btn" id="umSignInBtn" data-t="sign_in"></button>
+    </div>
+    <div class="um-row" id="umAccount">
+      <p class="um-who" id="umWho"></p>
+      <p class="um-email" id="umEmail"></p>
+    </div>
+    <div class="um-row" id="umVerify" hidden>
+      <span class="eyebrow um-warn" data-t="email_not_confirmed"></span>
+      <button type="button" class="link-btn" id="umResend" data-resend data-t="resend_email"></button>
+      <p class="um-msg" id="umResendMsg" role="status" hidden></p>
+    </div>
+    <div class="um-row" id="umAdmin" hidden>
+      <a class="link-btn" href="admin.html" data-t="moderator_page"></a>
+    </div>
+    <!-- shown while the account has blocked someone (blocked_count): undo it -->
+    <div class="um-row" id="umUnblockRow" hidden>
+      <button type="button" class="link-btn" id="umUnblock"></button>
+    </div>
+    <div class="um-row um-site">
+      <div class="um-pref">
+        <span class="eyebrow" id="umLangLabel" data-t="language"></span>
+        <div class="seg" role="group" aria-labelledby="umLangLabel">
+          <button type="button" data-lang="mn">МН</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+      </div>
+      <div class="um-pref">
+        <span class="eyebrow" id="umThemeLabel" data-t="theme"></span>
+        <div class="seg" role="group" aria-labelledby="umThemeLabel">
+          <button type="button" data-theme-set="light" data-t="theme_light_short"></button>
+          <button type="button" data-theme-set="dark" data-t="theme_dark_short"></button>
+        </div>
+      </div>
+    </div>
+    <div class="um-row um-site um-links">
+      <button type="button" class="link-btn" data-about data-t="about"></button>
+      <a class="link-btn" href="privacy.html" data-t="privacy_policy"></a>
+      <a class="link-btn" href="terms.html" data-t="terms_of_use"></a>
+      <a class="link-btn" href="support.html" data-t="support"></a>
+    </div>
+    <div class="um-row" id="umSignOutRow">
+      <button type="button" class="btn outline" id="umSignOut" data-t="sign_out"></button>
+    </div>
+    <div class="um-row" id="umDeleteRow">
+      <button type="button" class="link-btn um-quiet" id="umDelete" data-t="delete_account"></button>
+    </div>
+  </div>
+
+  <!-- All six sorts. At body level, so the floating chip row (which lets map touches through)
+       can't make its items untouchable. -->
+  <div class="pop-menu" id="sortMenu" role="menu" data-t-aria="sort" hidden></div>
+
+  <!-- Filters: changes are a draft until "Show N issues"; closing it any other way drops them. -->
+  <dialog id="filtersDlg" class="filters-dlg" aria-labelledby="filtersTitle">
+    <form method="dialog" id="filtersForm" class="fd" novalidate>
+      <header class="fd-head">
+        <h2 id="filtersTitle" data-t="filters"></h2>
+        <button type="button" class="icon-btn" id="filtersClose" data-t-aria="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"/></svg>
+        </button>
+      </header>
+      <div class="fd-body">
+        <section class="fd-sec">
+          <span class="eyebrow" id="fdSortLabel" data-t="sort_by"></span>
+          <div class="seg seg-wide" id="fdSort" role="radiogroup" aria-labelledby="fdSortLabel">
+            <button type="button" role="radio" data-sort="priority" data-t="sort_priority"></button>
+            <button type="button" role="radio" data-sort="likes" data-t="sort_likes"></button>
+            <button type="button" role="radio" data-sort="newest" data-t="sort_newest"></button>
+          </div>
+        </section>
+        <section class="fd-sec">
+          <span class="eyebrow" id="statusLabel" data-t="status"></span>
+          <div class="seg seg-wide" id="status" role="radiogroup" aria-labelledby="statusLabel">
+            <button type="button" role="radio" data-status="open" data-t="status_open"></button>
+            <button type="button" role="radio" data-status="fixed" data-t="status_fixed"></button>
+            <button type="button" role="radio" data-status="all" data-t="status_all"></button>
+          </div>
+        </section>
+        <section class="fd-sec">
+          <span class="eyebrow" id="fdTypeLabel" data-t="type"></span>
+          <div class="chips" id="tagChips" role="group" aria-labelledby="fdTypeLabel"></div>
+          <button type="button" class="link-btn fd-more-types" id="tagMore" aria-expanded="false" aria-controls="tagChips" hidden></button>
+        </section>
+        <section class="fd-sec">
+          <label class="fd-field"><span class="eyebrow" data-t="area"></span><select id="area"></select></label>
+        </section>
+        <details class="fd-more" id="moreOpts">
+          <summary><span data-t="more_options"></span><svg class="caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary>
+          <div class="fd-more-body">
+            <fieldset class="fd-radios" id="sortMore">
+              <legend class="eyebrow" data-t="sort_more"></legend>
+              <label class="check"><input type="radio" name="sortMore" value="reports"> <span data-t="sort_reports"></span></label>
+              <label class="check"><input type="radio" name="sortMore" value="oldest"> <span data-t="sort_oldest"></span></label>
+              <label class="check"><input type="radio" name="sortMore" value="updated"> <span data-t="sort_updated"></span></label>
+            </fieldset>
+            <label class="fd-field"><span class="eyebrow" data-t="time"></span>
+              <select id="days">
+                <option value="" data-t="time_any"></option>
+                <option value="7" data-t="time_7"></option>
+                <option value="30" data-t="time_30"></option>
+                <option value="90" data-t="time_90"></option>
+              </select>
+            </label>
+            <label class="fd-field"><span class="eyebrow" data-t="min_reports"></span>
+              <select id="minReports">
+                <option value="" data-t="min_reports_any"></option>
+                <option value="2" data-msg="min_reports_n" data-vars='{"n":2}'></option>
+                <option value="5" data-msg="min_reports_n" data-vars='{"n":5}'></option>
+                <option value="10" data-msg="min_reports_n" data-vars='{"n":10}'></option>
+              </select>
+            </label>
+            <!-- desktop only: on phones the list always follows the map -->
+            <label class="check fd-inview" id="inViewRow"><input type="checkbox" id="inView"> <span data-t="in_view"></span></label>
+            <div class="fd-csv">
+              <a class="btn outline sm" id="csvBtn" download>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.59l3.3-3.3 1.4 1.42L12 16.4l-5.7-5.7 1.4-1.42 3.3 3.3V3ZM5 19h14v2H5v-2Z"/></svg>
+                <span data-t="export_csv"></span>
+              </a>
+              <p class="help" data-t="csv_help"></p>
+            </div>
+          </div>
+        </details>
+      </div>
+      <footer class="fd-foot">
+        <button type="button" class="link-btn" id="filtersClear" data-t="clear"></button>
+        <button type="submit" class="btn" id="filtersApply"><span id="filtersApplyLabel"></span></button>
+      </footer>
+      <p class="sr-only" id="fdStatus" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog id="aboutDlg">
+    <form method="dialog">
+      <h2 data-t="about_title"></h2>
+      <div id="aboutBody"></div>
+      <!-- who runs this server and its rules: ZASYA_CONTACT_EMAIL from /api/meta -->
+      <div class="about-foot">
+        <p class="about-contact"><span class="eyebrow" data-t="contact"></span> <span id="aboutContact"></span></p>
+        <!-- where the aimag and district of each issue come from (server/areas.json): credit both,
+             the district borders being OpenStreetMap data under the ODbL (README, Aimags and districts) -->
+        <p class="about-data"><span data-t="data_credit"></span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a></p>
+        <p class="legal-links">
+          <a class="link-btn" href="privacy.html" data-t="privacy_policy"></a>
+          <a class="link-btn" href="terms.html" data-t="terms_of_use"></a>
+          <a class="link-btn" href="support.html" data-t="support"></a>
+        </p>
+      </div>
+      <button class="btn" data-t="close"></button>
+    </form>
+  </dialog>
+
+  <!-- Not a phone (or a phone browser without a camera or location for pages): why reports are made
+       from a phone, on this site or in the app, and where to get the app (app_links in /api/meta:
+       ZASYA_APP_STORE_URL, ZASYA_PLAY_STORE_URL; none set yet = "coming soon"). -->
+  <dialog id="appDlg" class="app-dlg" aria-labelledby="appTitle">
+    <form method="dialog">
+      <h2 id="appTitle" data-t="app_title"></h2>
+      <p data-t="app_why"></p>
+      <ol class="app-steps">
+        <li id="appStepOpen"></li>
+        <li data-t="app_step_sign_in"></li>
+        <li data-t="app_step_report"></li>
+      </ol>
+      <p class="app-desktop" id="appDesktop" hidden></p>
+      <p>
+        <span data-t="app_step_install"></span>
+        <span class="app-links" id="appLinks"></span>
+      </p>
+      <button class="btn" data-t="close"></button>
+    </form>
+  </dialog>
+
+  <!-- Reporting from the website: only on a phone (app.js canReportHere), with a photo taken here
+       and now with its camera (no file picker, so nothing from the gallery) and its precise
+       position. A bottom sheet like the Filters window. -->
+  <dialog id="reportDlg" class="filters-dlg report-dlg" aria-labelledby="reportTitle">
+    <form method="dialog" id="reportForm" novalidate>
+      <div class="fd-head">
+        <h2 id="reportTitle" data-t="new_report"></h2>
+        <button type="button" class="icon-btn" id="reportClose" data-t-aria="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"/></svg>
+        </button>
+      </div>
+      <div class="fd-body" id="rpCompose">
+        <p class="rp-note" data-t="emergency_note"></p>
+        <p class="rp-primer" id="rpPrimer" data-t="perm_primer" hidden></p>
+        <div class="rp-camera">
+          <video id="rpVideo" playsinline muted autoplay></video>
+          <img id="rpShot" alt="" hidden>
+          <p class="rp-cam-msg" id="rpCamMsg" role="status" hidden></p>
+        </div>
+        <div class="rp-cam-actions">
+          <button type="button" class="btn" id="rpShutter">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1.8 2H20a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3.2L9 3Zm3 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-2a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg>
+            <span data-t="take_photo"></span>
+          </button>
+          <button type="button" class="btn outline" id="rpRetake" data-t="retake_photo" hidden></button>
+          <button type="button" class="btn outline" id="rpCamRetry" data-t="retry" hidden></button>
+        </div>
+        <!-- How to allow the camera and location (or precise location) on this phone and browser,
+             step by step (app.js renderPermHelp): open when something is blocked -->
+        <details class="rp-help" id="rpHelp" hidden>
+          <summary id="rpHelpSummary"></summary>
+          <ol class="rp-help-steps" id="rpHelpSteps"></ol>
+        </details>
+        <div class="fd-sec">
+          <span class="eyebrow" data-t="location"></span>
+          <p class="rp-loc" id="rpLoc" role="status"></p>
+          <button type="button" class="link-btn rp-loc-retry" id="rpLocRetry" data-t="retry" hidden></button>
+        </div>
+        <div class="fd-sec rp-nearby" id="rpNearby" hidden></div>
+        <div class="fd-sec">
+          <span class="eyebrow" id="rpTagsLabel" data-t="tags"></span>
+          <div class="chips" id="rpTags" role="group" aria-labelledby="rpTagsLabel"></div>
+        </div>
+        <label class="fd-field">
+          <span class="eyebrow" data-t="description"></span>
+          <textarea id="rpDesc" rows="3" maxlength="1000" data-t-ph="description_ph"></textarea>
+        </label>
+        <p class="auth-msg bad" id="rpError" role="alert" tabindex="-1" hidden></p>
+      </div>
+      <div class="fd-body rp-done" id="rpDone" hidden>
+        <h3 data-t="thanks"></h3>
+        <p id="rpDoneBody"></p>
+        <p class="rp-note" id="rpDoneFaces" data-t="faces_blurred_note" hidden></p>
+      </div>
+      <div class="fd-foot">
+        <p class="rp-why" id="rpWhy" aria-live="polite"></p>
+        <button type="button" class="btn" id="rpSend" data-t="submit"></button>
+        <button type="button" class="btn outline" id="rpView" data-t="view_issue" hidden></button>
+        <button type="button" class="btn" id="rpFinish" data-t="done" hidden></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- A yes / no question: "Delete" on one of your own reports, blocking someone, agreeing to the
+       terms (with links to them), deleting a blocked account -->
+  <dialog id="confirmDlg" aria-labelledby="confirmTitle">
+    <form method="dialog">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmBody"></p>
+      <p class="legal-links" id="confirmLinks" hidden>
+        <a class="link-btn" href="terms.html" target="_blank" rel="noopener" data-t="terms_of_use"></a>
+        <a class="link-btn" href="privacy.html" target="_blank" rel="noopener" data-t="privacy_policy"></a>
+      </p>
+      <div class="dlg-actions">
+        <button class="btn outline" value="cancel" autofocus data-t="cancel"></button>
+        <button class="btn" value="ok" id="confirmOk"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete account (account menu): the password confirms it is really the account's owner.
+       Like the sign-in window, the field has no name attribute and the password is kept nowhere. -->
+  <!-- What a moderator did to this account's posts, and why: shown once after signing in or
+       opening the page, until "Got it" (POST /api/auth/notices/seen) -->
+  <dialog id="noticeDlg" class="auth-dlg" aria-labelledby="noticeTitle">
+    <form method="dialog" class="auth-wrap">
+      <div class="auth-head">
+        <h2 id="noticeTitle" data-t="notice_title"></h2>
+      </div>
+      <ul class="notice-list" id="noticeList"></ul>
+      <p class="help notice-rules"><span data-t="notice_rules"></span> <a class="link-btn" href="terms.html" target="_blank" rel="noopener" data-t="terms_of_use"></a></p>
+      <div class="auth-actions">
+        <button class="btn" value="ok" id="noticeOk" data-t="notice_ok" autofocus></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="deleteDlg" class="auth-dlg" aria-labelledby="deleteTitle">
+    <div class="auth-wrap">
+      <div class="auth-head">
+        <h2 id="deleteTitle" data-t="delete_account_title"></h2>
+        <button type="button" class="icon-btn" id="deleteClose" data-t-aria="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"/></svg>
+        </button>
+      </div>
+      <form class="auth-form" id="deleteForm" novalidate>
+        <!-- delete_account_body, or delete_banned_body for a blocked account (app.js renderDeleteWho) -->
+        <p class="auth-msg bad" id="deleteWarn"></p>
+        <p class="auth-lead" id="deleteWho"></p>
+        <div class="field" id="delPwField">
+          <label class="eyebrow" for="delPw" data-t="password"></label>
+          <div class="pw-wrap">
+            <input type="password" id="delPw" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="1024" aria-describedby="deleteWarn deleteWho">
+            <button type="button" class="link-btn pw-toggle" data-pw-toggle="delPw" aria-controls="delPw"></button>
+          </div>
+        </div>
+        <p class="auth-error" id="delError" role="alert" hidden></p>
+        <div class="auth-actions">
+          <button class="btn" id="delBtn" data-t="delete_account_confirm"></button>
+          <button type="button" class="btn outline" id="delCancel" data-t="cancel"></button>
+        </div>
+      </form>
+      <!-- done: the account is gone and this browser is signed out -->
+      <section class="auth-form" id="deleteDone" hidden>
+        <p class="auth-msg" id="deleteDoneMsg" tabindex="-1" data-t="account_deleted"></p>
+        <div class="auth-actions">
+          <button type="button" class="btn" id="deleteDoneClose" data-t="close"></button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Sign in / create account. The session is an HttpOnly cookie that no script can read; its
+       CSRF token is kept in memory only (app.js). The fields have no name attributes, so even a
+       form sent without app.js would carry no password anywhere. -->
+  <dialog id="authDlg" class="auth-dlg" aria-labelledby="authTitle">
+    <div class="auth-wrap">
+      <div class="auth-head">
+        <h2 id="authTitle"></h2>
+        <button type="button" class="icon-btn" id="authClose" data-t-aria="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"/></svg>
+        </button>
+      </div>
+      <div class="auth-why" id="authWhy" hidden>
+        <strong data-t="sign_in_to_like"></strong>
+        <span data-t="like_why"></span>
+      </div>
+      <div class="auth-why" id="authWhyReport" hidden>
+        <strong data-t="sign_in_to_report"></strong>
+        <span data-t="report_why"></span>
+      </div>
+      <p class="auth-msg bad" id="authNotice" role="alert" hidden></p>
+      <div class="auth-tabs" role="tablist" id="authTabs">
+        <button type="button" class="auth-tab" role="tab" id="authTabIn" data-auth-tab="signin" aria-controls="signInForm" data-t="sign_in"></button>
+        <button type="button" class="auth-tab" role="tab" id="authTabUp" data-auth-tab="signup" aria-controls="signUpForm" data-t="sign_up"></button>
+      </div>
+      <!-- Sign in or create an account with Google (shown while the server has it set up: ZASYA_CONFIG.sign_in).
+           A plain link: the server sends the browser on to Google, and Google back to the map. -->
+      <div class="auth-google" id="googleBox" hidden>
+        <a class="btn outline google-btn" id="googleBtn" href="/api/auth/google/start?client=web"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span data-t="google_continue"></span></a>
+        <p class="auth-or"><span data-t="auth_or"></span></p>
+      </div>
+
+      <form class="auth-form" id="signInForm" role="tabpanel" aria-labelledby="authTabIn" novalidate>
+        <label class="field"><span class="eyebrow" data-t="identifier"></span>
+          <input type="text" id="siIdent" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254">
+        </label>
+        <div class="field">
+          <label class="eyebrow" for="siPw" data-t="password"></label>
+          <div class="pw-wrap">
+            <input type="password" id="siPw" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="1024">
+            <button type="button" class="link-btn pw-toggle" data-pw-toggle="siPw" aria-controls="siPw"></button>
+          </div>
+        </div>
+        <p class="auth-error" id="siError" role="alert" hidden></p>
+        <!-- after "this account has been blocked": it can't sign in, but can still be deleted -->
+        <p class="auth-banned" id="siBanned" hidden>
+          <!-- the moderator's reason and note, when the ban has them -->
+          <span class="auth-ban-why" id="siBanWhy" hidden></span>
+          <button type="button" class="link-btn" id="siDeleteBanned" data-t="delete_banned_account"></button>
+        </p>
+        <div class="auth-actions">
+          <button class="btn" id="siBtn" data-t="sign_in"></button>
+          <a class="link-btn" href="account.html" data-t="forgot_password"></a>
+        </div>
+        <div class="auth-switch">
+          <span data-t="no_account"></span>
+          <button type="button" class="link-btn" data-auth-go="signup" data-t="sign_up"></button>
+        </div>
+      </form>
+
+      <form class="auth-form" id="signUpForm" role="tabpanel" aria-labelledby="authTabUp" novalidate hidden>
+        <p class="auth-lead" data-t="signup_note"></p>
+        <div class="field">
+          <label class="eyebrow" for="suName" data-t="username"></label>
+          <input type="text" id="suName" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" aria-describedby="suNameNote">
+          <p class="field-note" id="suNameNote" data-hint="username_hint"></p>
+        </div>
+        <div class="field">
+          <label class="eyebrow" for="suEmail" data-t="email"></label>
+          <input type="email" id="suEmail" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" aria-describedby="suEmailNote">
+          <p class="field-note" id="suEmailNote" data-hint="email_hint"></p>
+        </div>
+        <div class="field">
+          <label class="eyebrow" for="suPw" data-t="password"></label>
+          <div class="pw-wrap">
+            <input type="password" id="suPw" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="1024" aria-describedby="suRulesTitle suRules">
+            <button type="button" class="link-btn pw-toggle" data-pw-toggle="suPw suPw2" aria-controls="suPw suPw2"></button>
+          </div>
+        </div>
+        <div class="pw-rules-box">
+          <span class="eyebrow" id="suRulesTitle" data-t="pw_rules_title"></span>
+          <ul class="pw-rules" id="suRules"></ul>
+        </div>
+        <div class="field">
+          <label class="eyebrow" for="suPw2" data-t="confirm_password"></label>
+          <input type="password" id="suPw2" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="1024" aria-describedby="suPw2Note">
+          <p class="field-note" id="suPw2Note"></p>
+        </div>
+        <!-- Required: the server refuses a sign-up without accept_terms (the links open in a new tab,
+             so nothing typed here is lost). The label's text and links are built in app.js. -->
+        <label class="check terms-check"><input type="checkbox" id="suTerms"> <span id="suTermsText"></span></label>
+        <p class="auth-error" id="suError" role="alert" hidden></p>
+        <div class="auth-actions">
+          <button class="btn" id="suBtn" data-t="sign_up"></button>
+        </div>
+        <div class="auth-switch">
+          <span data-t="have_account"></span>
+          <button type="button" class="link-btn" data-auth-go="signin" data-t="sign_in"></button>
+        </div>
+      </form>
+
+      <!-- back from Google as someone new: a username and the terms, then the account is made -->
+      <form class="auth-form" id="googleForm" novalidate hidden>
+        <p class="auth-lead" id="googleLead" tabindex="-1"></p>
+        <div class="field">
+          <label class="eyebrow" for="goName" data-t="username"></label>
+          <input type="text" id="goName" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" aria-describedby="goNameNote">
+          <p class="field-note" id="goNameNote" data-hint="username_hint"></p>
+        </div>
+        <label class="check terms-check"><input type="checkbox" id="goTerms"> <span id="goTermsText"></span></label>
+        <p class="auth-error" id="goError" role="alert" hidden></p>
+        <div class="auth-actions">
+          <button class="btn" id="goBtn" data-t="google_create"></button>
+        </div>
+      </form>
+
+      <!-- after sign-up: the confirmation link is on its way -->
+      <section class="auth-form" id="authCheck" hidden>
+        <p class="auth-msg" id="checkMsg" tabindex="-1"></p>
+        <div class="auth-actions">
+          <button type="button" class="btn" data-auth-go="signin" data-t="sign_in"></button>
+          <button type="button" class="btn outline" id="checkResend" data-resend data-t="resend_email"></button>
+        </div>
+        <p class="auth-msg" id="checkResendMsg" role="status" hidden></p>
+      </section>
+
+      <!-- signed in, email not confirmed yet -->
+      <section class="auth-form" id="authConfirm" hidden>
+        <p class="auth-msg" id="confirmMsg" tabindex="-1"></p>
+        <p class="auth-error" id="confirmError" role="alert" hidden></p>
+        <div class="auth-actions">
+          <button type="button" class="btn" id="confirmedBtn" data-t="i_confirmed"></button>
+          <button type="button" class="btn outline" id="confirmResend" data-resend data-t="resend_email"></button>
+        </div>
+        <p class="auth-msg" id="confirmResendMsg" role="status" hidden></p>
+        <div class="auth-switch">
+          <button type="button" class="link-btn" id="confirmSignOut" data-t="sign_out"></button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <!-- the new count, read out once after a search or a filter is applied (never after a map move) -->
+  <p class="sr-only" id="srStatus" role="status"></p>
+  <!-- measures the phone's bottom safe area (env() can't be read from a script) -->
+  <div class="safe-probe" id="safeProbe" aria-hidden="true"></div>
+
+  <script src="vendor/leaflet-1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO"></script>
+  <script src="vendor/markercluster-1.5.3/leaflet.markercluster.min.js" integrity="sha384-SIh+qcEBNMda8tT+rx66aCBuWtVYMVzRABqhK4eeQh4pjDHoRdVx8nYU4LQ5eGzI"></script>
+  <script src="i18n.js"></script>
+  <script src="auth-rules.js"></script>
+  <!-- the server's map tile settings (ZASYA_TILE_URL), made by the server from config.env -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

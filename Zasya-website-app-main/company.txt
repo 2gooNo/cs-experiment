@@ -1,0 +1,36 @@
+# Zasya: the company that runs this service.
+#
+# Fill in every line after the "=" sign, then commit and push. Railway deploys it, and the
+# privacy policy, the terms of use and the support page (https://zasya.mn/support.html) show it.
+#
+# - It must be the same company you enrolled with in the Apple Developer Program: the App Store
+#   shows that company as the seller, and App Review checks that the pages name the same one.
+# - Write the legal name exactly as it is registered (and as it appears in your D-U-N-S record).
+# - MN = Mongolian (Cyrillic), EN = English. If the company has no English name, write the
+#   Mongolian name in Latin letters.
+# - Everything here is public. Never put passwords or keys in this file.
+# - The support email is not set here: it is the Railway variable ZASYA_CONTACT_EMAIL
+#   (support@zasya.mn).
+#
+# Example:
+#   COMPANY_NAME_MN=Жишээ ХХК
+#   COMPANY_NAME_EN=Jishee LLC
+#   COMPANY_REGISTER=1234567
+#   COMPANY_ADDRESS_MN=Улаанбаатар хот, Сүхбаатар дүүрэг, 1-р хороо, Энхтайваны өргөн чөлөө 1
+#   COMPANY_ADDRESS_EN=Peace Avenue 1, 1st khoroo, Sukhbaatar district, Ulaanbaatar, Mongolia
+#   COMPANY_PHONE=+976 9911 2233
+
+# Legal name of the company
+COMPANY_NAME_MN=Бенекрафт ХХК
+COMPANY_NAME_EN=Benecraft LLC
+
+# Registration number: the 7-digit регистрийн дугаар on the state registration certificate
+COMPANY_REGISTER=5403162
+
+# Registered address
+COMPANY_ADDRESS_MN=204, Таван Богд Плаза, Амар гудамж, 8-р хороо, Сүхбаатар дүүрэг, Улаанбаатар 14200
+COMPANY_ADDRESS_EN=204, Tavan Bogd Plaza, Amar street, 8th khoroo, Sukhbaatar district, Ulaanbaatar 14200, Mongolia
+
+# A phone number people can call about Zasya, with +976. Optional: if the company has none and you
+# don't want to publish a mobile number, leave it empty and the pages leave the Phone row out.
+COMPANY_PHONE=

@@ -1,0 +1,6 @@
+# Optional packages for photo moderation. The server also runs without them
+# (the checks then switch off with a startup warning). setup.ps1 installs them
+# into server\.venv.
+anthropic>=1.8,<2               # AI photo check with Claude (pulls in pydantic)
+opencv-python-headless>=4.8     # resizing, metadata stripping, YuNet face detection
+numpy>=1.26

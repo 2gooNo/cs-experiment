@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Zasya uses the camera to photograph a problem you report, or to show that it has been fixed.",
+    "NSLocationWhenInUseUsageDescription": "Zasya uses your location to show where you are on the map and to record where your report photo or fix photo was taken, so the district can find the problem.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Zasya uses your location only while the app is open: to show where you are on the map and to record where your report photo or fix photo was taken. It never tracks you in the background.",
+    "NSLocationAlwaysUsageDescription": "Zasya uses your location only while the app is open: to show where you are on the map and to record where your report photo or fix photo was taken. It never tracks you in the background.",
+    "NSPhotoLibraryUsageDescription": "Zasya doesn't read your photo library. Reports and fix photos use only photos taken with the camera inside the app.",
+    "NSMotionUsageDescription": "Zasya doesn't use motion or fitness data."
+  }
+}

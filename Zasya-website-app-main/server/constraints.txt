@@ -1,0 +1,22 @@
+# Exact versions for the container image (Dockerfile: pip install -r requirements.txt -c constraints.txt),
+# so a rebuild gets the packages the tests last passed with, not whatever is newest that day.
+# After updating server\.venv and running the tests, refresh this list with
+#     server\.venv\Scripts\python.exe -m pip freeze
+# (keep this header). Packages listed here but not needed are simply not installed.
+annotated-types==0.8.0
+anthropic==1.8.0
+anyio==4.15.1
+docstring_parser==0.18.0
+h11==0.16.0
+httpcore2==2.13.1
+httpx2==2.13.1
+idna==3.20
+jiter==0.17.0
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+pydantic==2.13.5
+pydantic_core==2.46.5
+sniffio==1.3.1
+truststore==0.10.4
+typing-inspection==0.4.4
+typing_extensions==4.16.0

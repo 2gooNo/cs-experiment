@@ -1,0 +1,17 @@
+server/data/
+__pycache__/
+mobile/node_modules/
+mobile/.expo/
+server/config.env
+server/.venv/
+
+# Secrets: server/config.env and any other .env file (the *.example templates are committed)
+*.env
+.env.*
+!*.example
+
+# Apple signing keys and certificates (App Store Connect API key, distribution certificate,
+# provisioning profile): keep them outside the repo, and never commit one that lands here
+*.p8
+*.p12
+*.mobileprovision

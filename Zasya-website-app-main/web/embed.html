@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Bare map used ONLY by the mobile app's WebView (the website never loads it). The app drives
+     it with window.zasya.* calls (defined in embed.js) and receives {type, ...} messages back.
+     ?theme=dark selects the dark palette; zasya.setTheme() switches later. Every installed app
+     version loads this page, so styles and calls are only ever added. -->
+<html data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <!-- Leaflet from this server (web/vendor, cached for a year), no CDN. -->
+  <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb">
+  <link rel="stylesheet" href="vendor/markercluster-1.5.3/MarkerCluster.min.css" integrity="sha384-uIZNAcoEHVWMk8LrCSX95DJk6FQzH6zG00LQC9BykRY1UKKpkDzDhbDLYQ1Ho3mI">
+  <style>
+    /* Same tokens as styles.css */
+    :root {
+      --bg: #ffffff; --panel: #ffffff; --fill: #f3f5f8; --ink: #1c2127; --muted: #5d6670;
+      --accent: #1d4ed8; --accent-ink: #fff;
+      --sev1: #8fb0f5; --sev1-ink: #1c2127; --sev2: #5584ec; --sev2-ink: #1c2127;
+      --sev3: #2a5fdb; --sev3-ink: #fff; --sev4: #173a99; --sev4-ink: #fff;
+      --done: #69717c; --done-ink: #fff; --pin-edge: #fff; --rule: #d9dee6;
+      --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
+      --inset-top: 0px; /* the app's search bar and chips (zasya.setInsets) */
+    }
+    :root[data-theme="dark"] {
+      --bg: #12161b; --panel: #1a1f26; --fill: #12161b; --ink: #e8ebef; --muted: #949ba4;
+      --accent: #6b9cff; --accent-ink: #0b1220;
+      --sev1: #3a5ea8; --sev1-ink: #fff; --sev2: #4f7ee6; --sev2-ink: #12161b;
+      --sev3: #7ea3ff; --sev3-ink: #12161b; --sev4: #b9cdff; --sev4-ink: #12161b;
+      --done: #5d656e; --done-ink: #fff; --pin-edge: #12161b; --rule: #2a3038;
+    }
+    html, body, #map { margin: 0; height: 100%; background: var(--fill); }
+    body { font-family: -apple-system, system-ui, sans-serif; }
+    .leaflet-container { background: var(--fill); }
+    /* the map in neutral greys: the pins are its only colour */
+    .leaflet-tile-pane { filter: grayscale(1) contrast(.92) brightness(1.04); }
+    :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(.78) contrast(.92); }
+    .leaflet-control-attribution { background: var(--panel) !important; color: var(--muted); font-size: 10px; }
+    .leaflet-control-attribution a { color: var(--muted); }
+    /* With the app's search bar on top, the attribution sits top-right just under it: 2px down,
+       14px tall (the app keeps its fully open sheet below that band). Square, like every ruled box. */
+    .leaflet-top { top: var(--inset-top); }
+    .leaflet-top.leaflet-right .leaflet-control-attribution { margin-top: 2px; }
+    .pin {
+      --c: var(--sev1); --t: var(--sev1-ink);
+      position: relative; width: 100%; height: calc(100% - 7px); background: var(--c); color: var(--t);
+      border: 2px solid var(--pin-edge); border-radius: var(--r-sm); box-sizing: border-box;
+      display: grid; place-items: center; font: 700 12px/1 -apple-system, system-ui, sans-serif;
+      box-shadow: 0 1px 3px rgba(0,0,0,.35);
+    }
+    .pin::after {
+      content: ""; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+      border: 5px solid transparent; border-top: 6px solid var(--pin-edge);
+    }
+    .pin.l2 { --c: var(--sev2); --t: var(--sev2-ink); }
+    .pin.l3 { --c: var(--sev3); --t: var(--sev3-ink); }
+    .pin.l4 { --c: var(--sev4); --t: var(--sev4-ink); }
+    .pin.ok { --c: var(--done); --t: var(--done-ink); }
+    /* An open issue whose fix photo is being checked: a small accent dot on the pin's corner. */
+    .pin.pend::before {
+      content: ""; position: absolute; top: -5px; right: -5px; width: 8px; height: 8px; box-sizing: content-box;
+      border-radius: 50%; background: var(--accent); border: 2px solid var(--pin-edge);
+    }
+    /* The issue open in the app: ink outline (zasya.setSelected raises it above the others). */
+    .leaflet-marker-icon.sel .pin { outline: 3px solid var(--ink); outline-offset: 1px; }
+    .cluster {
+      --c: var(--sev1); --t: var(--sev1-ink);
+      width: 100%; height: 100%; box-sizing: border-box; background: var(--c); color: var(--t);
+      border: 2px solid var(--pin-edge); outline: 1px solid var(--c); border-radius: var(--r-sm);
+      display: grid; place-items: center; font: 700 14px/1 -apple-system, system-ui, sans-serif;
+      box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    }
+    .cluster.l2 { --c: var(--sev2); --t: var(--sev2-ink); }
+    .cluster.l3 { --c: var(--sev3); --t: var(--sev3-ink); }
+    .cluster.l4 { --c: var(--sev4); --t: var(--sev4-ink); }
+    .cluster.ok { --c: var(--done); --t: var(--done-ink); }
+    .me { width: 14px; height: 14px; background: var(--ink); border: 3px solid var(--panel); border-radius: 2px; box-shadow: 0 0 0 1px var(--ink); }
+    .me-acc { stroke: var(--muted); fill: var(--muted); fill-opacity: .08; }
+    .pick .pin { --c: var(--accent); --t: var(--accent-ink); }
+    @media (prefers-reduced-motion: reduce) {
+      .leaflet-marker-icon, .leaflet-tile { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="vendor/leaflet-1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO"></script>
+  <script src="vendor/markercluster-1.5.3/leaflet.markercluster.min.js" integrity="sha384-SIh+qcEBNMda8tT+rx66aCBuWtVYMVzRABqhK4eeQh4pjDHoRdVx8nYU4LQ5eGzI"></script>
+  <!-- the server's map tile settings (ZASYA_TILE_URL), made by the server from config.env -->
+  <script src="config.js"></script>
+  <script src="embed.js"></script>
+</body>
+</html>

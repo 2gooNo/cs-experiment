@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="mn" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Бүртгэл · Засъя</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <!-- Where the links in Zasya's emails land: account.html#verify=<token> and #reset=<token>.
+       The token is in the #fragment, which is never sent to a server or in a Referer; account.js
+       removes it from the address bar at once. The server sends the full Content-Security-Policy;
+       this stricter copy also holds if the page is ever served some other way. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <script src="theme-init.js"></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="adm">
+  <header class="masthead">
+    <a class="wordmark" href="./">
+      <span class="mark" aria-hidden="true"></span>
+      <strong data-t="app_name">Засъя</strong>
+    </a>
+    <span class="adm-label" data-t="account"></span>
+    <nav class="top-actions">
+      <div class="seg" role="group" aria-label="Language">
+        <button data-lang="mn">МН</button>
+        <button data-lang="en">EN</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a8.5 8.5 0 1 0 11.3 11.3Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm-1-5h2v3h-2V2Zm0 17h2v3h-2v-3ZM2 11h3v2H2v-2Zm17 0h3v2h-3v-2ZM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1Zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1ZM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4ZM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4Z"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="adm-main acct">
+    <!-- #verify=<token>: the page confirms the address as soon as it opens (it posts the token;
+         mail scanners that only open the link don't confirm anything) -->
+    <section class="adm-login" id="verifyView" hidden>
+      <h1 data-t="verify_title"></h1>
+      <p class="acct-msg" id="verifyMsg" role="status" tabindex="-1" hidden></p>
+      <p class="adm-error" id="verifyError" role="alert" hidden></p>
+      <div class="adm-login-actions" id="verifyRetry" hidden>
+        <button type="button" class="btn" id="verifyBtn" data-t="retry"></button>
+      </div>
+      <div id="verifyNotYou" hidden>
+        <p class="acct-note" data-t="verify_not_you"></p>
+        <div class="adm-login-actions">
+          <button type="button" class="link-btn" data-view="forgot" data-t="forgot_password"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- #reset=<token>: choose a new password -->
+    <section class="adm-login" id="resetView" hidden>
+      <h1 data-t="reset_title"></h1>
+      <form class="adm-login" id="resetForm" novalidate>
+        <div class="field">
+          <label class="eyebrow" for="newPw" data-t="new_password"></label>
+          <div class="pw-wrap">
+            <input type="password" id="newPw" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="pwRulesTitle pwRules" required>
+            <button type="button" class="link-btn pw-toggle" data-pw-toggle="newPw repeatPw" aria-controls="newPw repeatPw"></button>
+          </div>
+        </div>
+        <div class="pw-rules-box">
+          <span class="eyebrow" id="pwRulesTitle" data-t="pw_rules_title"></span>
+          <ul class="pw-rules" id="pwRules"></ul>
+        </div>
+        <label class="field"><span class="eyebrow" data-t="confirm_password"></span>
+          <input type="password" id="repeatPw" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        </label>
+        <p class="adm-error" id="resetError" role="alert" hidden></p>
+        <div class="adm-login-actions">
+          <button class="btn" id="resetBtn" data-t="reset_save"></button>
+        </div>
+      </form>
+      <p class="acct-msg ok" id="resetDone" role="status" tabindex="-1" hidden></p>
+    </section>
+
+    <!-- no fragment: ask for a password-reset link -->
+    <section class="adm-login" id="forgotView" hidden>
+      <h1 data-t="forgot_password"></h1>
+      <p class="acct-msg bad" data-notice role="alert" hidden></p>
+      <p data-t="forgot_help"></p>
+      <form class="adm-login" id="forgotForm" novalidate>
+        <label class="field"><span class="eyebrow" data-t="email"></span>
+          <input type="email" id="forgotEmail" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required>
+        </label>
+        <p class="adm-error" id="forgotError" role="alert" hidden></p>
+        <div class="adm-login-actions">
+          <button class="btn" id="forgotBtn" data-t="send_link"></button>
+          <button type="button" class="link-btn" data-view="resend" data-t="resend_link"></button>
+        </div>
+      </form>
+      <p class="acct-msg ok" id="forgotSent" role="status" hidden></p>
+    </section>
+
+    <!-- a new confirmation email (also where a used or expired #verify link ends up) -->
+    <section class="adm-login" id="resendView" hidden>
+      <h1 data-t="resend_title"></h1>
+      <p class="acct-msg bad" data-notice role="alert" hidden></p>
+      <p data-t="verify_resend_help"></p>
+      <form class="adm-login" id="resendForm" novalidate>
+        <label class="field"><span class="eyebrow" data-t="email"></span>
+          <input type="email" id="resendEmail" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required>
+        </label>
+        <p class="adm-error" id="resendError" role="alert" hidden></p>
+        <div class="adm-login-actions">
+          <button class="btn" id="resendBtn" data-t="resend_email"></button>
+          <button type="button" class="link-btn" data-view="forgot" data-t="forgot_password"></button>
+        </div>
+      </form>
+      <p class="acct-msg ok" id="resendSent" role="status" hidden></p>
+    </section>
+
+    <p class="acct-foot">
+      <a class="link-btn" href="./" data-t="back_to_map"></a>
+      <a class="link-btn" href="privacy.html" data-t="privacy_policy"></a>
+      <a class="link-btn" href="terms.html" data-t="terms_of_use"></a>
+      <a class="link-btn" href="support.html" data-t="support"></a>
+    </p>
+  </main>
+
+  <script src="i18n.js"></script>
+  <script src="auth-rules.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>
